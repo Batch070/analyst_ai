@@ -1,0 +1,15 @@
+
+fastapi
+uvicorn
+pandas
+numpy
+python-multipart
+pypdf
+openai
+openpyxl
+jinja2
+python-dotenv
+python-docx
+beautifulsoup4
+httpx
+lxml

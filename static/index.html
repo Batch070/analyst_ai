@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analyst AI</title>
+    <link rel="icon" href="/static/images/logo.png" type="image/png">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="/static/css/style.css?v=17">
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://unpkg.com/html-docx-js@0.3.1/dist/html-docx.js"></script>
+</head>
+
+<body>
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="logo" id="sidebar-logo-container" title="Open Sidebar" style="cursor: pointer;">
+                <img src="/static/images/logo.png" alt="Analyst AI" class="sidebar-logo">
+                <button id="sidebar-close" class="btn-sidebar-close" title="Toggle Sidebar">
+                    <i class="fa-solid fa-bars-staggered"></i>
+                </button>
+            </div>
+
+            <nav>
+                <div class="nav-item active" onclick="switchView('chat-view')">
+                    <i class="fa-regular fa-comment-dots"></i> <span>Chat</span>
+                </div>
+                <div class="nav-item" onclick="switchView('insights-view')">
+                    <i class="fa-solid fa-chart-pie"></i> <span>Insights</span>
+                </div>
+                <div class="nav-item" onclick="switchView('web-view')">
+                    <i class="fa-solid fa-globe"></i> <span>Web Sources</span>
+                </div>
+                <div class="nav-item" onclick="switchView('report-view')">
+                    <i class="fa-regular fa-file-lines"></i> <span>Reports</span>
+                </div>
+                <div class="nav-item" onclick="switchView('settings-view')">
+                    <i class="fa-solid fa-gear"></i> <span>Settings</span>
+                </div>
+            </nav>
+
+            <div class="sidebar-divider"></div>
+
+            <div class="files-header"
+                style="padding-bottom: 10px; color: var(--text-secondary); font-size: 0.85rem; font-weight: 500;">
+                Uploaded Files
+            </div>
+
+            <div id="file-list" class="file-list-container">
+                <!-- File items will be injected here -->
+                <div class="empty-state"
+                    style="font-size: 0.8rem; color: var(--text-secondary); text-align: center; font-style: italic;">
+                    No files uploaded
+                </div>
+            </div>
+
+            <!-- Hidden input for chat area upload button -->
+            <input type="file" id="file-input" multiple hidden>
+
+            <div style="margin-top: auto; font-size: 0.8rem; color: var(--text-secondary); text-align: center;">
+                <span id="session-status">● Connecting...</span>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+
+            <!-- Floating Controls -->
+            <div class="topbar-brand" id="topbar-brand">
+                <span class="topbar-title">Analyst AI</span>
+            </div>
+            <div class="floating-controls-right">
+                <button id="btn-notes" onclick="toggleNotes()" class="btn-floating" title="My Notes"><i
+                        class="fa-solid fa-pen-to-square"></i></button>
+                <button id="btn-expand" class="btn-floating" title="Fullscreen"><i
+                        class="fa-solid fa-expand"></i></button>
+                <button id="btn-more" class="btn-floating" title="Clear Chat"><i
+                        class="fa-solid fa-trash-can"></i></button>
+            </div>
+
+            <!-- Chat View -->
+            <section id="chat-view" class="chat-area" style="display: flex;">
+
+                <!-- Welcome / Empty State -->
+                <div id="welcome-state" class="welcome-section">
+                    <h1 class="welcome-title">What can I analyze for you?</h1>
+
+                    <div class="suggestion-grid">
+                        <div class="suggestion-card" onclick="setInput('Analyze the key trends in this dataset')">
+                            <i class="fa-solid fa-chart-line"></i>
+                            <h4>Analyze Trends</h4>
+                            <p>Identify patterns and correlations in your data.</p>
+                        </div>
+                        <div class="suggestion-card" onclick="setInput('Summarize the methodology of this paper')">
+                            <i class="fa-solid fa-file-invoice"></i>
+                            <h4>Summarize Paper</h4>
+                            <p>Extract methodology and key findings from PDF.</p>
+                        </div>
+                        <div class="suggestion-card" onclick="setInput('Check for data quality issues')">
+                            <i class="fa-solid fa-magnifying-glass-chart"></i>
+                            <h4>Quality Check</h4>
+                            <p>Find missing values and potential outliers.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Messages Container -->
+                <div id="chat-messages" style="display: none;"></div>
+
+                <!-- Input Area -->
+                <div class="input-container initial" id="input-container">
+
+                    <div class="input-box">
+                        <div class="input-row">
+                            <button id="btn-upload" class="btn-icon" title="Upload File"><i
+                                    class="fa-solid fa-plus"></i></button>
+                            <textarea id="chat-input" placeholder="Ask anything about your data..." rows="1"></textarea>
+                            <!-- Voice wave overlay — shown only while recording -->
+                            <div id="voice-wave-overlay">
+                                <div class="wave-label">Listening...</div>
+                                <div class="wave-bars">
+                                    <span class="wave-bar"></span>
+                                    <span class="wave-bar"></span>
+                                    <span class="wave-bar"></span>
+                                    <span class="wave-bar"></span>
+                                    <span class="wave-bar"></span>
+                                    <span class="wave-bar"></span>
+                                    <span class="wave-bar"></span>
+                                </div>
+                            </div>
+                            <div class="input-actions-right">
+                                <button id="stt-btn" class="btn-icon" title="Speech to Text">
+                                    <i class="fa-solid fa-microphone"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="input-selectors">
+                            <select id="mode-select-compact" class="mode-select-compact" title="Select Mode"
+                                onchange="setMode(this.value)">
+                                <option value="standard">💬 Standard</option>
+                                <option value="research">⚡ Research</option>
+                                <option value="deep">🔬 Deep Dive</option>
+                                <option value="phd_researcher">🎓 PhD Researcher</option>
+                            </select>
+                            <span class="input-divider">·</span>
+                            <select id="model-select" class="model-select-compact" title="Select AI Model">
+                                <option value="stepfun/step-3.5-flash:free">Step 3.5 Flash</option>
+                                <option value="meta-llama/llama-3.3-70b-instruct:free">Llama 3.3 70B</option>
+                                <option value="nvidia/nemotron-3-nano-30b-a3b:free">Nemotron 30B</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <span class="disclaimer">AI can make mistakes. Verify important info.</span>
+                </div>
+            </section>
+
+            <!-- Web Sources View -->
+            <section id="web-view" class="chat-area web-section" style="display: none;">
+                <div class="web-view-inner">
+                    <div class="web-header">
+                        <div>
+                            <h2 class="report-title"><i class="fa-solid fa-globe"></i> Web Sources</h2>
+                            <p class="report-subtitle">Search the web and add pages as context
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Search Bar -->
+                    <div class="web-search-bar-wrap">
+                        <div class="web-search-bar">
+                            <i class="fa-solid fa-magnifying-glass web-search-icon"></i>
+                            <input id="web-search-input" type="text"
+                                placeholder="Search the web for a topic, paper, or article…"
+                                onkeydown="if(event.key==='Enter') searchWeb()" />
+                            <button class="btn-web-search" onclick="searchWeb()" id="web-search-btn">
+                                <i class="fa-solid fa-arrow-right"></i>
+                            </button>
+                        </div>
+                        <div class="web-url-row">
+                            <i class="fa-solid fa-link" style="color:var(--text-secondary); font-size:0.8rem;"></i>
+                            <input id="web-url-input" type="url" placeholder="Or paste a URL directly…" />
+                            <button class="btn-web-add-url" onclick="addWebSourceFromUrl()">
+                                <i class="fa-solid fa-plus"></i> Add URL
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Search Results -->
+                    <div id="web-results-container" class="web-results-container" style="display:none;">
+                        <div class="web-results-header">
+                            <span id="web-results-label">Search Results</span>
+                        </div>
+                        <div id="web-results-list" class="web-results-list"></div>
+                    </div>
+
+                    <!-- Added Web Sources -->
+                    <div class="web-added-section">
+                        <div class="web-added-header">
+                            <i class="fa-solid fa-layer-group"></i>
+                            <span>Added Web Sources</span>
+                            <span id="web-source-count" class="web-source-badge">0</span>
+                        </div>
+                        <div id="web-added-list" class="web-added-list">
+                            <div class="web-added-empty">
+                                <i class="fa-solid fa-globe" style="font-size:2rem; opacity:0.2;"></i>
+                                <p>No web sources added yet.</p>
+                                <span>Search above and click <strong>+ Add</strong> to use a web page as context.</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Insights View (Analytical Dashboard) -->
+            <section id="insights-view" class="chat-area insights-section" style="display: none;">
+                <div class="report-header">
+                    <div>
+                        <h2 class="report-title"><i class="fa-solid fa-chart-line"></i> Data Insights</h2>
+                        <p id="insights-filename" class="report-subtitle">Dataset analysis overview</p>
+                    </div>
+                </div>
+                <div id="insights-grid" class="insights-grid">
+                    <!-- Dynamic Insight Cards will be injected here -->
+                </div>
+                <div style="margin-top: auto; text-align: center; padding: 20px 0;">
+                    <span class="disclaimer">AI can make mistakes. Verify important info.</span>
+                </div>
+
+            </section>
+
+            <!-- Report View -->
+            <section id="report-view" class="chat-area report-section" style="display: none;">
+                <div class="report-header">
+                    <div>
+                        <h2 class="report-title"><i class="fa-solid fa-file-lines"></i> Deep Analysis Reports</h2>
+                        <p class="report-subtitle">AI-generated comprehensive analysis of your uploaded data.</p>
+                    </div>
+                    <div style="display: flex; flex-direction: column; gap: 10px; align-items: flex-end;">
+                        <div
+                            style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap; justify-content: flex-end;">
+                            <input id="phd-topic" type="text" placeholder="📌 Research focus / topic (optional)"
+                                style="padding: 9px 14px; background: var(--bg-body); border: 1px solid var(--border-color); border-radius: 8px; color: var(--text-primary); font-size: 0.85rem; outline: none; min-width: 240px; font-family: 'Inter', sans-serif;" />
+                            <button onclick="generatePhDReport()" class="btn-generate"
+                                style="background: linear-gradient(135deg, #7c3aed, #4f46e5);"
+                                title="Generate PhD-level academic research report">
+                                <i class="fa-solid fa-graduation-cap"></i> PhD Report
+                            </button>
+                        </div>
+                        <div style="display: flex; gap: 10px; flex-wrap: wrap; justify-content: flex-end;">
+                            <button onclick="generateReport()" class="btn-generate"
+                                style="padding: 10px 16px; font-size: 0.85rem; display: flex; align-items: center; gap: 6px; border-radius: 8px;">
+                                <i class="fa-solid fa-wand-magic-sparkles"></i> Deep Analysis
+                            </button>
+                            <button onclick="generateBothReports()" class="btn-generate"
+                                style="padding: 10px 16px; font-size: 0.85rem; display: flex; align-items: center; gap: 6px; background: linear-gradient(135deg, #059669, #0ea5e9); border-radius: 8px;"
+                                title="Generate both Deep Analysis and PhD reports together">
+                                <i class="fa-solid fa-layer-group"></i> Generate Both
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                <div class="report-toolbar" id="report-toolbar" style="display:none;">
+                    <button onclick="exportReportPDF()" class="btn-export" title="Export as PDF">
+                        <i class="fa-solid fa-file-pdf"></i> PDF
+                    </button>
+                    <button onclick="exportReportDOCX()" class="btn-export" title="Export as Word">
+                        <i class="fa-solid fa-file-word"></i> DOCX
+                    </button>
+                    <button onclick="exportReportXLSX()" class="btn-export" title="Export as Excel">
+                        <i class="fa-solid fa-file-excel"></i> XLSX
+                    </button>
+                    <button onclick="printReport()" class="btn-export" title="Print Report">
+                        <i class="fa-solid fa-print"></i> Print
+                    </button>
+                    <!-- Export Both group: only shown when both reports are generated -->
+                    <div id="export-both-group"
+                        style="display:none; gap:6px; align-items:center; margin-left:8px; padding-left:10px; border-left:1px solid var(--border-color);">
+                        <span
+                            style="font-size:0.75rem; color:var(--text-secondary); font-weight:600; white-space:nowrap;">Export
+                            Both:</span>
+                        <button onclick="exportBothReports('pdf')" class="btn-export"
+                            title="Export both reports as one PDF"
+                            style="background:linear-gradient(135deg,#7c3aed22,#0ea5e922); border-color:#7c3aed44;">
+                            <i class="fa-solid fa-file-pdf" style="color:#7c3aed;"></i> Combined PDF
+                        </button>
+                        <button onclick="exportBothReports('docx')" class="btn-export"
+                            title="Export both reports as one Word doc"
+                            style="background:linear-gradient(135deg,#7c3aed22,#0ea5e922); border-color:#7c3aed44;">
+                            <i class="fa-solid fa-file-word" style="color:#2980b9;"></i> Combined DOCX
+                        </button>
+                    </div>
+                </div>
+                <div id="report-content" class="report-body">
+                    <div class="report-empty">
+                        <i class="fa-regular fa-file-lines"></i>
+                        <p>No reports generated yet.</p>
+                        <span>Upload data and click "Generate Report" to get started.</span>
+                    </div>
+                </div>
+                <div style="margin-top: auto; text-align: center; padding: 20px 0;">
+                    <span class="disclaimer">AI can make mistakes. Verify important info.</span>
+                </div>
+            </section>
+
+            <!-- Settings View -->
+            <section id="settings-view" class="chat-area settings-section"
+                style="display: none; justify-content: flex-start;">
+                <div style="max-width: 650px; margin: 40px auto 0; width: 100%; padding: 0 20px;">
+                    <div class="settings-header" style="text-align: left; margin-bottom: 40px; padding: 0;">
+                        <h2 class="settings-title" style="margin: 0; font-size: 1.5rem;"><i
+                                class="fa-solid fa-gear"></i> Settings</h2>
+                        <p class="settings-subtitle" style="color: var(--text-secondary); margin-top: 8px;">Manage your
+                            application preferences.</p>
+                    </div>
+
+                    <div class="settings-body" style="display: flex; flex-direction: column; gap: 20px;">
+                        <div class="settings-item"
+                            style="display:flex; justify-content:space-between; align-items:center; width: 100%; text-align: left;">
+                            <div class="settings-info">
+                                <h3 style="display:flex; align-items:center; gap:8px;"><i class="fa-solid fa-moon"
+                                        style="font-size:0.9rem;"></i> Dark Mode</h3>
+                                <p style="margin-top: 5px;">Switch between light and dark themes.</p>
+                            </div>
+                            <label class="switch">
+                                <input type="checkbox" id="dark-mode-toggle">
+                                <span class="slider round"></span>
+                            </label>
+                        </div>
+                        <div class="settings-item"
+                            style="display:flex; justify-content:space-between; align-items:center; width:100%; text-align: left;">
+                            <div class="settings-info">
+                                <h3 style="display:flex; align-items:center; gap:8px;"><i class="fa-solid fa-language"
+                                        style="font-size:0.9rem;"></i> Language Preference</h3>
+                                <p style="margin-top: 5px;">Set the language for AI responses and analysis.</p>
+                            </div>
+                            <select id="user-language"
+                                style="padding: 10px 16px; background: var(--bg-body); border-radius: 8px; color: var(--text-primary); border: 1px solid var(--border-color); outline: none; font-size: 0.95rem; cursor: pointer; min-width: 200px;">
+                                <option value="English">English</option>
+                                <option value="Spanish">Spanish</option>
+                                <option value="French">French</option>
+                                <option value="German">German</option>
+                                <option value="Chinese">Chinese</option>
+                                <option value="Japanese">Japanese</option>
+                                <option value="Arabic">Arabic</option>
+                                <option value="Hindi">Hindi</option>
+                            </select>
+                        </div>
+                        <div class="settings-item"
+                            style="display:flex; justify-content:space-between; align-items:center; width:100%; text-align: left;">
+                            <div class="settings-info">
+                                <h3 style="display:flex; align-items:center;"><i class="fa-solid fa-key"
+                                        style="font-size:0.9rem; margin-right:8px;"></i> Custom API
+                                    Key <i class="fa-solid fa-circle-info" onclick="openApiKeyHelp()"
+                                        style="color:var(--brand-primary); cursor:pointer; margin-left:6px; font-size:0.9rem;"
+                                        title="How to get an API key"></i></h3>
+                                <p style="margin-top: 5px;">Use your own OpenRouter API key. Leave blank to use default.
+                                </p>
+                            </div>
+                            <div style="display:flex; align-items:center; gap:12px;">
+                                <input type="password" id="custom-api-key" placeholder="sk-or-v1-..."
+                                    style="padding: 10px 16px; background: var(--bg-body); border-radius: 8px; color: var(--text-primary); border: 1px solid var(--border-color); outline: none; font-size: 0.95rem; width: 280px; text-align:left;">
+                                <button onclick="saveApiKey()" class="btn-generate"
+                                    style="padding:10px 24px; font-size:0.9rem; border-radius: 8px;">Save Key</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+
+    </div> <!-- Close .app-container -->
+
+    <!-- ════ WEB SOURCES VIEW ════ -->
+    <!-- Placed outside .app-container so it can be swapped in as a full-screen section -->
+
+    <!-- Notes & Sections Panel (Right Side) -->
+    <div id="notes-panel" class="notes-panel">
+
+        <!-- Panel Header -->
+        <div class="notes-header">
+            <div class="notes-tabs">
+                <button class="notes-tab active" data-tab="notes" onclick="switchNotesTab('notes')">
+                    <i class="fa-solid fa-sticky-note"></i> Notes
+                </button>
+                <button class="notes-tab" data-tab="sections" onclick="switchNotesTab('sections')">
+                    <i class="fa-solid fa-file-lines"></i> PDF Sections
+                </button>
+            </div>
+            <button onclick="toggleNotes()" class="btn-icon" style="flex-shrink:0"><i
+                    class="fa-solid fa-xmark"></i></button>
+        </div>
+
+        <!-- Notes Tab Content -->
+        <div id="tab-notes" class="notes-tab-content active">
+            <div class="notes-body" id="notes-list">
+                <!-- Notes injected here -->
+            </div>
+            <div class="notes-input">
+                <textarea id="note-input" placeholder="Write a note..." rows="2"></textarea>
+                <button onclick="addNote()" class="btn-note-save"><i class="fa-solid fa-plus"></i> Save Note</button>
+            </div>
+        </div>
+
+        <!-- PDF Sections Tab Content -->
+        <div id="tab-sections" class="notes-tab-content" style="display:none;">
+            <div class="sections-toolbar">
+                <select id="section-file-select" class="section-file-dropdown" onchange="loadPDFSections()">
+                    <option value="">-- Select a PDF --</option>
+                </select>
+                <button onclick="selectAllSections()" class="btn-section-action" title="Select All"><i
+                        class="fa-solid fa-check-double"></i></button>
+                <button onclick="deselectAllSections()" class="btn-section-action" title="Deselect All"><i
+                        class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="sections-list" id="sections-list">
+                <div class="sections-empty"><i class="fa-solid fa-file-pdf"></i><span>Upload a PDF and select it above
+                        to view sections</span></div>
+            </div>
+            <div class="sections-footer">
+                <textarea id="section-question" placeholder="Ask about selected sections..." rows="2"></textarea>
+                <button onclick="analyzeSelectedSections()" class="btn-note-save" id="btn-analyze-sections">
+                    <i class="fa-solid fa-wand-magic-sparkles"></i> Analyze Selected
+                </button>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Document Reader Modal -->
+    <div id="reader-modal" class="modal-overlay" style="display: none;">
+        <div class="modal-content file-reader">
+            <div class="modal-header"
+                style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 15px; margin-bottom: 15px;">
+                <h3 id="reader-title" style="color: var(--text-primary);"><i class="fa-regular fa-file-pdf"></i>
+                    Document Reader</h3>
+                <div style="display: flex; gap: 10px;">
+                    <button onclick="generatePDFSummary()" class="btn-generate"
+                        style="padding: 8px 14px; font-size: 0.85rem;"><i class="fa-solid fa-wand-magic-sparkles"></i>
+                        Section Summary</button>
+                    <button onclick="closeReader()" class="btn-icon"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+            </div>
+            <div class="modal-body" id="reader-content"
+                style="white-space: pre-wrap; font-family: 'Inter', sans-serif; font-size: 0.95rem; line-height: 1.7; color: var(--text-primary); overflow-y: auto; max-height: 70vh;">
+                <!-- Text content of PDF goes here -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Highlight Floating Context Menu -->
+    <div id="highlight-menu" class="highlight-menu">
+        <button onclick="handleHighlightAction('explain')" title="Explain Text"><i class="fa-solid fa-lightbulb"></i>
+            Explain</button>
+        <button onclick="handleHighlightAction('related')" title="Find Related Papers"><i
+                class="fa-solid fa-book-open"></i> Related</button>
+        <button onclick="handleHighlightAction('note')" title="Add snippet to Notes"><i
+                class="fa-solid fa-clipboard"></i> Note</button>
+    </div>
+
+    <!-- API Key Help Modal -->
+    <div id="apikey-modal" class="modal-overlay" style="display: none; z-index: 9999;">
+        <div class="modal-content" style="max-width: 500px; padding: 25px;">
+            <div
+                style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 15px; margin-bottom: 15px;">
+                <h3 style="color: var(--text-primary); margin: 0;"><i class="fa-solid fa-key"
+                        style="color:var(--brand-primary); margin-right:8px;"></i> How to Generate an API Key</h3>
+                <button onclick="closeApiKeyHelp()" class="btn-icon"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <p style="color: var(--text-primary); line-height: 1.5; font-size: 0.95rem;">
+                Here’s the streamlined execution plan to create and activate your API key on OpenRouter.
+            </p>
+            <ol
+                style="color: var(--text-primary); margin-left: 20px; line-height: 1.6; font-size: 0.95rem; margin-top: 15px; display:flex; flex-direction:column; gap:12px;">
+                <li>
+                    <strong>Step 1: Create an Account</strong><br>
+                    Go to <a href="https://openrouter.ai" target="_blank"
+                        style="color:var(--brand-primary); text-decoration:none;">openrouter.ai</a>, click Sign Up,
+                    and register using Google, GitHub, or email.
+                </li>
+                <li>
+                    <strong>Step 2: Access the Dashboard</strong><br>
+                    Log in and navigate to the Dashboard. Locate the "API Keys" section.
+                </li>
+                <li>
+                    <strong>Step 3: Generate a New API Key</strong><br>
+                    Click Create Key or New API Key. Provide a name (e.g., MyProjectKey) and confirm.
+                </li>
+            </ol>
+            <div
+                style="margin-top: 20px; background: var(--bg-body); padding: 12px; border-radius: 6px; font-family: monospace; font-size: 0.85rem; border: 1px solid var(--border-color); color: var(--text-primary);">
+                You will now see a key that looks like:<br>
+                <span style="color: var(--brand-primary);">sk-or-v1-xxxxxxxxxxxxxxxxxxxxxxxx</span>
+            </div>
+            <p style="margin-top: 15px; font-size: 0.85rem; color: #f59e0b;"><i
+                    class="fa-solid fa-triangle-exclamation"></i> Copy this key immediately. You will not be able to
+                see it again.</p>
+        </div>
+    </div>
+    </div>
+
+    <!-- Global System Toast Container — always visible across all views -->
+    <div id="sys-toast-container"></div>
+
+    <script src="/static/js/app.js"></script>
+</body>
+
+</html>
